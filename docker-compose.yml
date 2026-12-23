@@ -1,0 +1,19 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: selaras-nadi-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./.env.example
+    environment:
+      DATABASE_URL: "sqlite:////tmp/selaras_nadi.db"
+      ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m

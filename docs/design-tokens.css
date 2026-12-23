@@ -1,0 +1,121 @@
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-pine-600: #1C544C;
+  --primitive-color-pine-700: #16423C;
+  --primitive-color-pine-800: #10312C;
+  --primitive-color-pine-900: #0A211E;
+  --primitive-color-paper-0: #FFFFFF;
+  --primitive-color-paper-50: #FAF8F4;
+  --primitive-color-paper-100: #F7F5F0;
+  --primitive-color-paper-200: #F3EFE7;
+  --primitive-color-paper-300: #EFECE4;
+  --primitive-color-paper-400: #EDE8DD;
+  --primitive-color-ink-200: #E4DFD5;
+  --primitive-color-ink-300: #D6D0C4;
+  --primitive-color-ink-500: #757068;
+  --primitive-color-ink-700: #4A4741;
+  --primitive-color-ink-950: #171614;
+  --primitive-color-forest-100: #E9F5EE;
+  --primitive-color-forest-300: #B6DEC7;
+  --primitive-color-forest-700: #1D6344;
+  --primitive-color-copper-100: #FDF3E3;
+  --primitive-color-copper-300: #EBD0A4;
+  --primitive-color-copper-700: #9A5208;
+  --primitive-color-crimson-100: #FDECEC;
+  --primitive-color-crimson-300: #EBBBC0;
+  --primitive-color-crimson-700: #9A2226;
+  --primitive-color-slate-100: #F2F5F4;
+  --primitive-color-slate-300: #C8D1CE;
+  --primitive-color-slate-800: #212D2A;
+  --primitive-color-slate-900: #151E1C;
+  --primitive-color-slate-950: #0E1413;
+  --primitive-fontFamily-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --primitive-fontFamily-sans: 'IBM Plex Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --primitive-fontFamily-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --primitive-spacing-1: 0.25rem;
+  --primitive-spacing-2: 0.5rem;
+  --primitive-spacing-3: 0.75rem;
+  --primitive-spacing-4: 1rem;
+  --primitive-spacing-5: 1.25rem;
+  --primitive-spacing-6: 1.5rem;
+  --primitive-spacing-8: 2rem;
+  --primitive-fontSize-xs: 0.75rem;
+  --primitive-fontSize-sm: 0.875rem;
+  --primitive-fontSize-base: 1rem;
+  --primitive-fontSize-lg: 1.125rem;
+  --primitive-fontSize-xl: 1.375rem;
+  --primitive-fontSize-2xl: 1.75rem;
+  --primitive-radius-sm: 0.25rem;
+  --primitive-radius-md: 0.375rem;
+  --primitive-radius-lg: 0.625rem;
+  --primitive-radius-pill: 9999px;
+  --primitive-shadow-none: none;
+  --primitive-shadow-sm: 0 1px 2px 0 rgb(23 22 20 / 0.05);
+  --primitive-shadow-md: 0 4px 12px -2px rgb(23 22 20 / 0.08);
+  --primitive-duration-fast: 150ms;
+  --primitive-duration-normal: 200ms;
+  --primitive-duration-slow: 280ms;
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-canvas: #FAF8F4;
+  --color-workspace: #F7F5F0;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F3EFE7;
+  --color-surface-footer: #EDE8DD;
+  --color-foreground: #171614;
+  --color-foreground-secondary: #4A4741;
+  --color-foreground-muted: #757068;
+  --color-border: #E4DFD5;
+  --color-border-strong: #D6D0C4;
+  --color-primary: #16423C;
+  --color-primary-hover: #10312C;
+  --color-primary-active: #0A211E;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #EFECE4;
+  --color-secondary-foreground: #171614;
+  --color-ring: #1C544C;
+  --color-status-ok-fg: #1D6344;
+  --color-status-ok-bg: #E9F5EE;
+  --color-status-ok-border: #B6DEC7;
+  --color-status-warn-fg: #9A5208;
+  --color-status-warn-bg: #FDF3E3;
+  --color-status-warn-border: #EBD0A4;
+  --color-status-danger-fg: #9A2226;
+  --color-status-danger-bg: #FDECEC;
+  --color-status-danger-border: #EBBBC0;
+}
+
+/* === COMPONENTS === */
+:root {
+  --button-bg: #16423C;
+  --button-fg: #FFFFFF;
+  --button-hover-bg: #10312C;
+  --button-secondary-bg: #EFECE4;
+  --button-secondary-fg: #171614;
+  --button-padding-x: 1rem;
+  --button-padding-y: 0.5rem;
+  --button-radius: 0.375rem;
+  --card-bg: #FFFFFF;
+  --card-border: #E4DFD5;
+  --card-padding: 1.25rem;
+  --card-radius: 0.625rem;
+  --card-shadow: 0 1px 2px 0 rgb(23 22 20 / 0.05);
+  --input-bg: #FFFFFF;
+  --input-border: #D6D0C4;
+  --input-focus-ring: #1C544C;
+  --input-radius: 0.375rem;
+}
+
+/* === DARK MODE === */
+.dark {
+  --color-canvas: #0E1413;
+  --color-workspace: #151E1C;
+  --color-surface: #212D2A;
+  --color-foreground: #F2F5F4;
+  --color-foreground-secondary: #C8D1CE;
+}
