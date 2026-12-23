@@ -1,91 +1,127 @@
-# SelarasNADI
+# SelarasNADI: Agentic Export Batch Optimizer & Settlement Reconciler
 
-[English](./README.md) · **Bahasa Indonesia**
+<p>
+  <a href="./README.md">English</a> · <strong>Bahasa Indonesia</strong>
+</p>
 
-**SelarasNADI: Aplikasi agentic AI untuk optimasi konsolidasi kontrak ekspor dan rekonsiliasi kas bersih eksportir CPO Indonesia berbasis kepatuhan PP 45/2026 (Portal NADI / PT DSI), dibangun dengan FastAPI, PuLP, scikit-learn, dan Next.js.**
+<p>
+  <a href="https://github.com/Mufath/selaras-nadi/actions/workflows/ci.yml"><img src="https://github.com/Mufath/selaras-nadi/actions/workflows/ci.yml/badge.svg" alt="Backend CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/Lisensi-MIT-16423C.svg" alt="Lisensi: MIT" /></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-16423C?logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115%2B-16423C?logo=fastapi&logoColor=white" alt="FastAPI" />
+</p>
 
-Dikembangkan untuk **Tech League GDGoC IPB 2026 (Cabang Software Development)** dengan tema *"Agentic Era: Human-AI Collaboration in the Digital Economy"*.
+**SelarasNADI** adalah platform web *agentic AI* berkeamanan tinggi yang dibangun dengan **FastAPI, PuLP, scikit-learn, Google Gemini Function Calling, dan Next.js**. Aplikasi ini membantu eksportir kelapa sawit (CPO) Indonesia mengoptimalkan konsolidasi kontrak sebelum pengapalan berdasarkan **PP 45/2026 & Permendag 37/2026 (Portal NADI / PT DSI)** sekaligus merekonsiliasi kas bersih pasca-pencairan dalam satu `Batch ID`, dilindungi **2-Gate Human-in-the-Loop (HITL)** dan **Zero-Raw-Contract Privacy Masker**.
+
+Dikembangkan untuk **Tech League GDGoC IPB 2026 (Cabang Software Development)** bertema *"Agentic Era: Human-AI Collaboration in the Digital Economy"*.
 
 ---
 
-## Fitur Utama (Key Features)
+## Fitur Utama
 
-1. **Constrained Batch Optimizer & DHE Cliff Guard:** Mengelompokkan PO CPO yang memenuhi syarat keras (pembeli, HS Code, pelabuhan tujuan, dan jendela kirim kompatibel) serta menghitung penghematan bersih tarif PT DSI (`Rp2.500.000/kontrak + 0,50% FOB PEB`, min. `Rp10.000/PEB`) terhadap penalti keterlambatan, biaya simpan tangki, dan ambang likuiditas **DHE SDA USD 250.000** (PP 21/2026) memakai kalkulasi deterministik dan solver PuLP MILP.
-2. **Zero-Raw-Contract Privacy Masker & Guardrails:** Mengubah nama pembeli, NPWP 16 digit/NITKU, nomor kontrak, dan nomor rekening menjadi token anonim lokal (`[BUYER_01]`, `[TAX_01]`, `[ACCT_01]`) sebelum pemanggilan LLM (`MITRE ATLAS AML.T0057`) serta menetralkan serangan *prompt injection* langsung maupun tidak langsung (`OWASP LLM01` / `AML.T0051`).
-3. **3-Way Settlement Reconciler & ML Anomaly Scoring:** Mencocokkan Kontrak/PEB vs CoA/CoW + *Final Invoice* vs Mutasi Bank secara deterministik, dilengkapi model lokal `scikit-learn` (`LogisticRegression` untuk risiko telat dan `IsolationForest` untuk deteksi *short-payment*), serta kebijakan **Refusal** (`NEED_MANUAL_REVIEW`) apabila skor *confidence* dokumen di bawah `0,70`.
-4. **Hard 2-Gate Human-in-the-Loop (HITL) & Rantai Audit SHA-256:** Menerapkan pemisahan peran ketat di server (`COMMERCIAL_MANAGER` khusus Gate 1, `FINANCE_CONTROLLER` khusus Gate 2), kunci *idempotency*, *webhook* anti-SSRF, enkripsi Fernet, ekspor PDF Dossier Pra-PEB monokrom, serta verifikasi integritas audit (`GET /api/v1/audit/verify`).
-5. **1-Klik Skenario Uji Sintetis (3 Kasus Kontras):** Memuat data uji CPO 100% sintetis (`SCN-01` konsolidasi hemat, `SCN-02` penolakan *DHE cliff* dan penalti tunggu, `SCN-03` anomali *short-pay*, *indirect prompt injection*, dan *refusal* bukti kurang).
+- **Constrained Export Batch Optimizer & DHE Cliff Guard:** Mengelompokkan PO CPO yang memenuhi syarat keras (pembeli, HS Code, pelabuhan tujuan, dan jendela kirim kompatibel), menghitung tarif PT DSI (`Rp2.500.000/kontrak + 0,50% FOB PEB`, min. `Rp10.000/PEB`), memperhitungkan penalti/biaya simpan serta ambang retensi **DHE SDA USD 250.000** (PP 21/2026), dan menyediakan aksi 1-klik **PuLP MILP Safe Split** (`POST /api/v1/batches/{id}/apply-safe-split`).
+- **Zero-Raw-Contract Privacy Masker & Guardrails:** Mengubah nama pembeli, NPWP 16 digit/NITKU, referensi kontrak, dan rekening menjadi token anonim lokal (`[BUYER_01]`, `[TAX_01]`, `[ACCT_01]`) sebelum setiap panggilan LLM (`MITRE ATLAS AML.T0057`) serta menetralkan serangan *prompt injection* langsung/tak langsung (`OWASP LLM01` / `AML.T0051`).
+- **3-Way Settlement Reconciler & ML Risiko Lokal:** Mencocokkan Kontrak/PEB terhadap CoA/CoW + *Final Invoice* dan Mutasi Bank secara deterministik, dilengkapi `scikit-learn` (`LogisticRegression` risiko telat & `IsolationForest` deteksi *short-payment*), serta kebijakan **Refusal** (`NEED_MANUAL_REVIEW`) bila skor *confidence* di bawah `0,70`.
+- **Hard 2-Gate HITL & Rantai Audit SHA-256:** Memisahkan peran ketat di server (`COMMERCIAL_MANAGER` khusus Gate 1, `FINANCE_CONTROLLER` khusus Gate 2; lintas peran ditolak `403 Forbidden`), kunci *idempotency*, *webhook* anti-SSRF (`OWASP API7`), enkripsi Fernet, ekspor PDF Dossier monokrom, serta verifikasi integritas audit (`GET /api/v1/audit/verify`).
+- **1-Klik Benchmark Sintetis (21 PO CPO, 3 Skenario Kontras):** Memuat 100% data sintetis (`SCN-01` konsolidasi hemat, `SCN-02` penolakan *DHE cliff* & penalti tunggu, `SCN-03` anomali *short-pay*, injeksi *prompt* tak langsung, & *refusal* bukti kurang).
 
 ---
 
-## Tech Stack
+## Arsitektur Singkat
+
+```mermaid
+flowchart LR
+    UI["Antarmuka Next.js<br/>(Token DESIGN.md)"] <--> GW["FastAPI Gateway<br/>RBAC · Rate Limit · Pydantic"]
+    GW --> OPT["Mesin Deterministik<br/>PuLP MILP · 3-Way Match · scikit-learn"]
+    GW --> MASK["PrivacyMasker & Guardrails<br/>Tokenisasi PII · Anti Prompt Injection"]
+    MASK <--> LLM["Gemini 2.5 Flash<br/>Native Function Calling<br/>(atau Deterministic Fallback)"]
+    GW --> HITL["2-Gate HITL Policy Guard<br/>Gate 1 Commercial · Gate 2 Finance"]
+    HITL --> DB[("SQLite / PostgreSQL<br/>Referensi Terenkripsi Fernet")]
+    HITL --> AUD["Immutable Audit Log<br/>Rantai Hash SHA-256"]
+    HITL --> OUT["Dossier PDF &<br/>Webhook Anti-SSRF"]
+```
+
+---
+
+## Tech Stack & Struktur Proyek
 
 | Lapisan | Teknologi |
 | --- | --- |
-| **Backend API** | Python 3.11+, FastAPI, Pydantic v2 (`extra="forbid"`), SQLAlchemy 2.0 |
+| **Backend API** | Python 3.11+, FastAPI, Pydantic v2 (`extra="forbid"`), SQLAlchemy 2.0, `psycopg` |
 | **Optimasi & ML** | PuLP (MILP Solver), scikit-learn (`LogisticRegression`, `IsolationForest`), NumPy |
-| **Orkestrasi Agen** | Google GenAI SDK (Gemini Function Calling) + *deterministic fallback* |
+| **Orkestrator Agen** | Google GenAI SDK (`gemini-2.5-flash` Function Calling) + *deterministic fallback* |
 | **Keamanan & Privasi** | Enkripsi Fernet, rantai hash SHA-256, PrivacyMasker, Guardrails, RBAC, filter SSRF |
-| **Basis Data** | SQLite (pengembangan lokal) / PostgreSQL (Supabase untuk produksi) |
-| **PDF & Pengujian** | ReportLab, pytest, httpx |
+| **PDF & Pengujian** | ReportLab (dossier monokrom ter-escape XML), pytest, httpx |
 | **Frontend (tahap lanjut)** | Next.js (App Router), TypeScript, Tailwind CSS, token W3C DTCG (`DESIGN.md`) |
 
+```text
+selaras-nadi/
+├── .github/workflows/ci.yml        # CI otomatis pytest & cek sintaks
+├── DESIGN.md                       # Sumber kebenaran visual & UI/UX
+├── CONTRIBUTING.md                 # Panduan kolaborasi Git & PR tim
+├── backend/
+│   ├── app/
+│   │   ├── agent/                  # Orkestrator Gemini Function Calling & allowlisted tools
+│   │   ├── engines/                # batch_optimizer, compliance_guard, ml_risk, reconciler
+│   │   ├── routers/                # scenarios, agent, batches, settlements, audit
+│   │   ├── security/               # privacy_masker, guardrails, auth, crypto, policy_guard, webhook
+│   │   └── services/               # audit_service, pdf_dossier, seed_scenarios
+│   ├── tests/                      # 14 tes unit, keamanan, dan E2E API
+│   └── Dockerfile                  # Container non-root
+└── docs/                           # PRD, Kontrak API, Arsitektur Keamanan, Token Desain, Panduan AI
+```
+
 ---
 
-## Prasyarat Sistem (System Prerequisites)
+## Prasyarat Sistem
 
-- Python `3.11+`
-- Node.js `20+` (untuk *frontend* dan kompilator token desain)
-- Git `2.40+`
-- Docker Desktop (opsional, untuk `docker-compose.yml`)
+- **Python** `3.11+`
+- **Node.js** `20+` (untuk *frontend* dan kompilator token desain)
+- **Git** `2.40+`
 
 ---
 
-## Variabel Lingkungan (Environment Variables)
+## Variabel Lingkungan
 
-Salin `.env.example` menjadi `backend/.env` (jangan pernah *commit* kredensial asli):
+Salin `.env.example` menjadi `backend/.env` (jangan pernah *commit* rahasia asli):
 
-| Variabel | Wajib? | Default / Keterangan |
+| Variabel | Wajib? | Default / Kegunaan |
 | --- | --- | --- |
-| `DATABASE_URL` | Tidak | `sqlite:///./selaras_nadi.db` (ganti ke PostgreSQL di produksi) |
-| `ALLOWED_ORIGINS` | Tidak | `http://localhost:3000,http://127.0.0.1:3000` (CORS *allowlist* ketat) |
-| `DATA_ENCRYPTION_KEY` | Opsional | Kunci Fernet 32-byte base64 (auto-ephemeral di lokal bila kosong) |
-| `GEMINI_API_KEY` | Opsional | API key Google AI Studio; sistem tetap berjalan penuh pada *deterministic fallback* bila kosong |
+| `DATABASE_URL` | Tidak | `sqlite:///./selaras_nadi.db` (ganti ke URL PostgreSQL/Supabase di produksi) |
+| `ALLOWED_ORIGINS` | Tidak | `http://localhost:3000,http://127.0.0.1:3000` |
+| `DATA_ENCRYPTION_KEY` | Opsional | Kunci Fernet 32-byte base64 (buat dengan `Fernet.generate_key()`) |
+| `GEMINI_API_KEY` | Opsional | API key Google AI Studio; otomatis pakai *deterministic fallback* jika kosong |
 | `GEMINI_MODEL` | Tidak | `gemini-2.5-flash` |
 | `ALLOW_EXTERNAL_WEBHOOKS` | Tidak | `false` (membatasi *webhook* demo ke `mock://` demi proteksi SSRF) |
 
 ---
 
-## Cara Menjalankan (Getting Started)
+## Menjalankan Secara Lokal
 
 ```powershell
-# 1. Masuk ke folder backend dan aktifkan virtual environment
-cd backend
+git clone https://github.com/Mufath/selaras-nadi.git
+cd selaras-nadi/backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# 2. Instal dependensi
 pip install -r requirements.txt
 
-# 3. Jalankan pengujian unit, keamanan, dan E2E
-pytest -v
+# Jalankan seluruh 14 tes unit, keamanan, dan E2E
+python -m pytest -v
 
-# 4. Jalankan server API FastAPI
+# Jalankan server FastAPI (Swagger UI di http://localhost:8000/docs)
 uvicorn app.main:app --reload --port 8000
 ```
 
-Dokumentasi interaktif Swagger tersedia di `http://localhost:8000/docs`.
-
 ---
 
-## Contoh Penggunaan (Usage Example)
+## Contoh Penggunaan
 
 ```powershell
-# 1. Muat 3 skenario uji sintetis
+# 1. Muat 3 skenario uji sintetis (21 PO CPO + 2 settlement pasca-kirim)
 Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/v1/scenarios/load" `
   -ContentType "application/json" -Body '{"scenario_id":"ALL","reset":true}'
 
-# 2. Jalankan orkestrator agen (menampilkan Live Trace + Privacy Payload Preview)
+# 2. Jalankan orkestrator agen (mengembalikan Live Trace + Privacy Payload Preview)
 Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/v1/agent/run" `
   -ContentType "application/json" `
   -Headers @{"X-Actor-Role"="COMMERCIAL_MANAGER"} `
@@ -97,22 +133,20 @@ Invoke-RestMethod -Method Get -Uri "http://localhost:8000/api/v1/audit/verify"
 
 ---
 
-## Akun Demo (Demo Credentials)
+## Akun Demo
 
-SelarasNADI dirancang **tanpa hambatan *login*** bagi juri dan pemilih publik. Pergantian peran dilakukan lewat header `X-Actor-Role` (atau *Role Switcher* di antarmuka):
+SelarasNADI dirancang **tanpa hambatan *login*** bagi juri dan pemilih publik. Ganti peran demo melalui header `X-Actor-Role` (atau *Role Switcher* di antarmuka):
 
-| Peran | Nilai `X-Actor-Role` | Hak Akses Eksklusif |
+| Peran | Header `X-Actor-Role` | Hak Akses Eksklusif |
 | --- | --- | --- |
-| **Commercial Manager** | `COMMERCIAL_MANAGER` | Menyetujui/menolak **Gate 1** (`POST /api/v1/batches/{id}/gate1`) & unduh PDF Dossier |
-| **Finance Controller** | `FINANCE_CONTROLLER` | Menyetujui/sengketa/tahan **Gate 2** (`POST /api/v1/settlements/{id}/gate2`) & picu *webhook* |
-
-Percobaan lintas peran ditolak otomatis dengan HTTP `403 Forbidden` (perlindungan OWASP API5 BFLA).
+| **Commercial Manager** | `COMMERCIAL_MANAGER` | Menyetujui/menolak **Gate 1**, jalankan **Safe MILP Split**, & unduh PDF Dossier |
+| **Finance Controller** | `FINANCE_CONTROLLER` | Menyetujui/sengketa/tahan **Gate 2** & kirim *webhook* anti-SSRF |
 
 ---
 
-## Lisensi & Ucapan Terima Kasih (License & Acknowledgments)
+## Lisensi & Ucapan Terima Kasih
 
-- **Lisensi:** [MIT License](./LICENSE). Seluruh pustaka pihak ketiga tetap mengikuti lisensi terbuka masing-masing (MIT, Apache-2.0, BSD-3, PSF).
+- **Lisensi:** Dirilis di bawah [Lisensi MIT](./LICENSE). Pustaka pihak ketiga tetap mengikuti lisensi terbuka masing-masing.
 - **Deklarasi Data Sintetis:** Seluruh entitas pembeli, NPWP, kontrak, dan mutasi bank adalah 100% data sintetis tanpa koneksi ke API pemerintah/bank.
 - **Deklarasi Alat Bantu AI:** Alat bantu AI digunakan untuk *brainstorming*, perancangan arsitektur, dokumentasi, dan *debugging* serta dideklarasikan secara resmi pada Surat Pernyataan Orisinalitas dan Pitch Deck Tech League 2026.
-- **Dokumentasi Proyek:** [DESIGN.md](./DESIGN.md) · [PRD](./docs/PRD.md) · [Pembagian Tim](./docs/TEAM_SPLIT.md) · [Panduan Design System](./docs/DESIGN_SYSTEM.md) · [Arsitektur Keamanan](./docs/SECURITY_ARCHITECTURE.md) · [Kontrak API](./docs/API_CONTRACT.md)
+- **Dokumentasi:** [DESIGN.md](./DESIGN.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [PRD](./docs/PRD.md) · [Kontrak API](./docs/API_CONTRACT.md) · [Arsitektur Keamanan](./docs/SECURITY_ARCHITECTURE.md) · [Panduan Setup AI](./docs/AI_AGENT_SETUP_GUIDE.md)
