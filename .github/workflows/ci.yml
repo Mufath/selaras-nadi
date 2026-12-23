@@ -24,4 +24,4 @@ jobs:
       - name: Syntax check
         run: python -m compileall -q app tests
       - name: Run unit, security, and E2E tests
-        run: pytest -v
+        run: python -m pytest -v
