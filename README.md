@@ -13,7 +13,7 @@
 
 **SelarasNADI** is a security-hardened agentic AI web platform built with **FastAPI, PuLP, scikit-learn, Google Gemini Function Calling, and Next.js**. It helps Indonesian Crude Palm Oil (CPO) exporters optimize pre-shipment contract consolidation under **PP 45/2026 & Permendag 37/2026 (Portal NADI / PT DSI)** and reconcile post-shipment net cash settlements under a single `Batch ID`, guarded by **2-Gate Human-in-the-Loop (HITL)** approvals and a **Zero-Raw-Contract Privacy Masker**.
 
-Built for **Tech League GDGoC IPB 2026 (Software Development)** under the theme *"Agentic Era: Human-AI Collaboration in the Digital Economy"*.
+Built for **Software Development** under the theme *"Agentic Era: Human-AI Collaboration in the Digital Economy"*.
 
 ---
 
