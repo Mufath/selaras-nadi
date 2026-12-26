@@ -21,7 +21,11 @@ class Settings(BaseSettings):
     app_debug: bool = False
 
     database_url: str = "sqlite:///./selaras_nadi.db"
-    allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    allowed_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "https://selaras-nadi.pages.dev"
+    )
 
     # Fernet key (base64 32-byte); if empty in dev/test, an ephemeral process key is generated
     data_encryption_key: str = ""

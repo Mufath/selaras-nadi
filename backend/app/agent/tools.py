@@ -42,7 +42,7 @@ def tool_get_active_policy(db: Session) -> Dict[str, Any]:
 
 def tool_fetch_open_orders(db: Session, scenario_id: str) -> List[ExportOrder]:
     q = db.query(ExportOrder).filter(ExportOrder.status == "OPEN")
-    if scenario_id != "ALL":
+    if scenario_id not in ("ALL", "EXTENDED"):
         q = q.filter(ExportOrder.scenario_id == scenario_id)
     return q.order_by(ExportOrder.order_id.asc()).all()
 
@@ -141,7 +141,7 @@ def tool_propose_batch_drafts(
 
 def tool_fetch_pending_settlements(db: Session, scenario_id: str) -> List[SettlementRecord]:
     q = db.query(SettlementRecord).filter(SettlementRecord.status == "PENDING_RECONCILE")
-    if scenario_id != "ALL":
+    if scenario_id not in ("ALL", "EXTENDED"):
         q = q.filter(SettlementRecord.scenario_id == scenario_id)
     return q.order_by(SettlementRecord.settlement_id.asc()).all()
 
