@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/FastAPI-0.115%2B-16423C?logo=fastapi&logoColor=white" alt="FastAPI" />
 </p>
 
-**SelarasNADI** adalah platform web *agentic AI* berkeamanan tinggi yang dibangun dengan **FastAPI, PuLP, scikit-learn, Google Gemini Function Calling, dan Next.js**. Aplikasi ini membantu eksportir kelapa sawit (CPO) Indonesia mengoptimalkan konsolidasi kontrak sebelum pengapalan berdasarkan **PP 45/2026 & Permendag 37/2026 (Portal NADI / PT DSI)** sekaligus merekonsiliasi kas bersih pasca-pencairan dalam satu `Batch ID`, dilindungi **2-Gate Human-in-the-Loop (HITL)** dan **Zero-Raw-Contract Privacy Masker**.
+**SelarasNADI** adalah platform web *agentic AI* berkeamanan tinggi yang dibangun dengan **FastAPI, PuLP, scikit-learn, Google Gemini Function Calling, dan Vite + React**. Aplikasi ini membantu eksportir kelapa sawit (CPO) Indonesia mengoptimalkan konsolidasi kontrak sebelum pengapalan berdasarkan **PP 45/2026 & Permendag 37/2026 (Portal NADI / PT DSI)** sekaligus merekonsiliasi kas bersih pasca-pencairan dalam satu `Batch ID`, dilindungi **2-Gate Human-in-the-Loop (HITL)** dan **Zero-Raw-Contract Privacy Masker**.
 
 Dikembangkan untuk **Tech League GDGoC IPB 2026 (Cabang Software Development)** bertema *"Agentic Era: Human-AI Collaboration in the Digital Economy"*.
 
@@ -31,7 +31,7 @@ Dikembangkan untuk **Tech League GDGoC IPB 2026 (Cabang Software Development)** 
 
 ```mermaid
 flowchart LR
-    UI["Antarmuka Next.js<br/>(Token DESIGN.md)"] <--> GW["FastAPI Gateway<br/>RBAC · Rate Limit · Pydantic"]
+    UI["Antarmuka Vite + React<br/>(Cloudflare Pages · Token DESIGN.md)"] <--> GW["FastAPI Gateway<br/>RBAC · Rate Limit · Pydantic"]
     GW --> OPT["Mesin Deterministik<br/>PuLP MILP · 3-Way Match · scikit-learn"]
     GW --> MASK["PrivacyMasker & Guardrails<br/>Tokenisasi PII · Anti Prompt Injection"]
     MASK <--> LLM["Gemini 2.5 Flash<br/>Native Function Calling<br/>(atau Deterministic Fallback)"]
@@ -52,7 +52,7 @@ flowchart LR
 | **Orkestrator Agen** | Google GenAI SDK (`gemini-2.5-flash` Function Calling) + *deterministic fallback* |
 | **Keamanan & Privasi** | Enkripsi Fernet, rantai hash SHA-256, PrivacyMasker, Guardrails, RBAC, filter SSRF |
 | **PDF & Pengujian** | ReportLab (dossier monokrom ter-escape XML), pytest, httpx |
-| **Frontend (tahap lanjut)** | Next.js (App Router), TypeScript, Tailwind CSS, token W3C DTCG (`DESIGN.md`) |
+| **Frontend** | Vite, React, TypeScript, Tailwind CSS v4, Radix UI, Recharts, token W3C DTCG (`DESIGN.md`), deploy ke Cloudflare Pages |
 
 ```text
 selaras-nadi/
@@ -68,6 +68,7 @@ selaras-nadi/
 │   │   └── services/               # audit_service, pdf_dossier, seed_scenarios
 │   ├── tests/                      # 14 tes unit, keamanan, dan E2E API
 │   └── Dockerfile                  # Container non-root
+├── frontend/                       # SPA Vite + React + TypeScript + Tailwind v4 (Cloudflare Pages)
 └── docs/                           # PRD, Kontrak API, Arsitektur Keamanan, Token Desain, Panduan AI
 ```
 
@@ -88,7 +89,7 @@ Salin `.env.example` menjadi `backend/.env` (jangan pernah *commit* rahasia asli
 | Variabel | Wajib? | Default / Kegunaan |
 | --- | --- | --- |
 | `DATABASE_URL` | Tidak | `sqlite:///./selaras_nadi.db` (ganti ke URL PostgreSQL/Supabase di produksi) |
-| `ALLOWED_ORIGINS` | Tidak | `http://localhost:3000,http://127.0.0.1:3000` |
+| `ALLOWED_ORIGINS` | Tidak | `http://localhost:5173,http://127.0.0.1:5173,https://selaras-nadi.pages.dev` |
 | `DATA_ENCRYPTION_KEY` | Opsional | Kunci Fernet 32-byte base64 (buat dengan `Fernet.generate_key()`) |
 | `GEMINI_API_KEY` | Opsional | API key Google AI Studio; otomatis pakai *deterministic fallback* jika kosong |
 | `GEMINI_MODEL` | Tidak | `gemini-2.5-flash` |
@@ -110,7 +111,14 @@ python -m pytest -v
 
 # Jalankan server FastAPI (Swagger UI di http://localhost:8000/docs)
 uvicorn app.main:app --reload --port 8000
+
+# Di terminal kedua, jalankan frontend Vite + React (http://localhost:5173)
+cd ..\frontend
+npm install
+npm run dev
 ```
+
+Untuk deploy produksi di Cloudflare Pages, atur `VITE_API_BASE_URL` ke URL backend aktif dan pastikan `ALLOWED_ORIGINS` di backend mencakup `https://selaras-nadi.pages.dev`.
 
 ---
 

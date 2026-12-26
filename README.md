@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/FastAPI-0.115%2B-16423C?logo=fastapi&logoColor=white" alt="FastAPI" />
 </p>
 
-**SelarasNADI** is a security-hardened agentic AI web platform built with **FastAPI, PuLP, scikit-learn, Google Gemini Function Calling, and Next.js**. It helps Indonesian Crude Palm Oil (CPO) exporters optimize pre-shipment contract consolidation under **PP 45/2026 & Permendag 37/2026 (Portal NADI / PT DSI)** and reconcile post-shipment net cash settlements under a single `Batch ID`, guarded by **2-Gate Human-in-the-Loop (HITL)** approvals and a **Zero-Raw-Contract Privacy Masker**.
+**SelarasNADI** is a security-hardened agentic AI web platform built with **FastAPI, PuLP, scikit-learn, Google Gemini Function Calling, and Vite + React**. It helps Indonesian Crude Palm Oil (CPO) exporters optimize pre-shipment contract consolidation under **PP 45/2026 & Permendag 37/2026 (Portal NADI / PT DSI)** and reconcile post-shipment net cash settlements under a single `Batch ID`, guarded by **2-Gate Human-in-the-Loop (HITL)** approvals and a **Zero-Raw-Contract Privacy Masker**.
 
 Built for **Software Development** under the theme *"Agentic Era: Human-AI Collaboration in the Digital Economy"*.
 
@@ -31,7 +31,7 @@ Built for **Software Development** under the theme *"Agentic Era: Human-AI Colla
 
 ```mermaid
 flowchart LR
-    UI["Next.js Client UI<br/>(DESIGN.md Tokens)"] <--> GW["FastAPI Gateway<br/>RBAC · Rate Limit · Pydantic"]
+    UI["Vite + React Client UI<br/>(Cloudflare Pages · DESIGN.md Tokens)"] <--> GW["FastAPI Gateway<br/>RBAC · Rate Limit · Pydantic"]
     GW --> OPT["Deterministic Engines<br/>PuLP MILP · 3-Way Match · scikit-learn"]
     GW --> MASK["PrivacyMasker & Guardrails<br/>Tokenize PII · Strip Prompt Injection"]
     MASK <--> LLM["Gemini 2.5 Flash<br/>Native Function Calling<br/>(or Deterministic Fallback)"]
@@ -52,7 +52,7 @@ flowchart LR
 | **Agent Orchestrator** | Google GenAI SDK (`gemini-2.5-flash` Function Calling) + deterministic fallback |
 | **Security & Privacy** | Fernet encryption, SHA-256 audit chain, PrivacyMasker, Guardrails, RBAC, SSRF filter |
 | **PDF & Testing** | ReportLab (XML-escaped monochrome dossier), pytest, httpx |
-| **Frontend (in progress)** | Next.js (App Router), TypeScript, Tailwind CSS, W3C DTCG tokens (`DESIGN.md`) |
+| **Frontend** | Vite, React, TypeScript, Tailwind CSS v4, Radix UI, Recharts, W3C DTCG tokens (`DESIGN.md`), deployed on Cloudflare Pages |
 
 ```text
 selaras-nadi/
@@ -68,6 +68,7 @@ selaras-nadi/
 │   │   └── services/               # audit_service, pdf_dossier, seed_scenarios
 │   ├── tests/                      # 14 unit, cybersecurity, and E2E API tests
 │   └── Dockerfile                  # Non-root hardened container
+├── frontend/                       # Vite + React + TypeScript + Tailwind v4 SPA (Cloudflare Pages)
 └── docs/                           # PRD, API Contract, Security Architecture, Design Tokens, AI Guide
 ```
 
@@ -88,7 +89,7 @@ Copy `.env.example` to `backend/.env` (never commit real secrets):
 | Variable | Required | Default / Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | No | `sqlite:///./selaras_nadi.db` (switch to PostgreSQL/Supabase URL in production) |
-| `ALLOWED_ORIGINS` | No | `http://localhost:3000,http://127.0.0.1:3000` |
+| `ALLOWED_ORIGINS` | No | `http://localhost:5173,http://127.0.0.1:5173,https://selaras-nadi.pages.dev` |
 | `DATA_ENCRYPTION_KEY` | Optional | 32-byte URL-safe base64 Fernet key (generate via `Fernet.generate_key()`) |
 | `GEMINI_API_KEY` | Optional | Google AI Studio key; falls back cleanly to deterministic planner when unset |
 | `GEMINI_MODEL` | No | `gemini-2.5-flash` |
@@ -110,7 +111,14 @@ python -m pytest -v
 
 # Start FastAPI server (Swagger UI at http://localhost:8000/docs)
 uvicorn app.main:app --reload --port 8000
+
+# In a second terminal, start Vite + React frontend (http://localhost:5173)
+cd ..\frontend
+npm install
+npm run dev
 ```
+
+For Cloudflare Pages production deployment, set `VITE_API_BASE_URL` to your deployed backend URL and ensure backend `ALLOWED_ORIGINS` includes `https://selaras-nadi.pages.dev`.
 
 ---
 

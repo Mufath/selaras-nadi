@@ -77,7 +77,7 @@ cd "d:\Mufath\Lomba\League GDGOC IPB 2026\selaras-nadi\backend"
 
 Buka **`http://localhost:8000/docs`** lalu ikuti urutan demo ini:
 1. **`GET /health`**: Pastikan `status: "ok"`. Lihat field `llm_mode` (`"gemini"` jika API key terisi, atau `"deterministic_fallback"` jika kosong).
-2. **`POST /api/v1/scenarios/load`**: Klik *Try it out* -> Execute dengan `{"scenario_id": "ALL", "reset": true}`. Ini memuat 13 PO CPO + 2 *settlement* sintetis (`SCN-01`, `SCN-02`, `SCN-03`).
+2. **`POST /api/v1/scenarios/load`**: Klik *Try it out* -> Execute dengan `{"scenario_id": "ALL", "reset": true}`. Ini memuat 21 PO CPO + 2 *settlement* sintetis (`SCN-01`, `SCN-02`, `SCN-03`).
 3. **`POST /api/v1/agent/run`**: Klik *Try it out* -> Execute. Perhatikan hasil JSON:
    * `mode`: `"gemini_function_calling"` (bila key terisi!)
    * `guardrail_status`: `"SANITIZED"` (injeksi tersembunyi di catatan bank `SET-SCN03-ANOM` tertangkap!)
@@ -104,8 +104,9 @@ Buka **`http://localhost:8000/docs`** lalu ikuti urutan demo ini:
    * Masukkan Environment Variables di dashboard Render:
      * `GEMINI_API_KEY` (dari AI Studio)
      * `DATA_ENCRYPTION_KEY` (hasil Fernet)
-     * `ALLOWED_ORIGINS=https://<nama-app-vercel>.vercel.app,http://localhost:3000`
+     * `ALLOWED_ORIGINS=https://selaras-nadi.pages.dev,http://localhost:5173,http://127.0.0.1:5173`
      * `ALLOW_EXTERNAL_WEBHOOKS=false`
-3. **Frontend (Vercel - Gratis):**
-   * Import repo GitHub -> Root Directory: `frontend` -> Set `NEXT_PUBLIC_API_BASE_URL=https://<url-backend-render>.onrender.com`.
-4. **Cek Wajib Setelah Deploy:** Buka URL Vercel di browser **Incognito** tanpa login, klik `Load Sample Scenario` -> `Run Agent` -> `Approve Gate 1` -> `Download PDF` -> `Verify Audit Chain`.
+3. **Frontend (Cloudflare Pages - Gratis, `*.pages.dev`):**
+   * Hubungkan repo GitHub -> Root Directory: `frontend` -> Build command: `npm run build` -> Build output directory: `dist`.
+   * Tambahkan Environment Variable: `VITE_API_BASE_URL=https://<url-backend-render>.onrender.com`.
+4. **Cek Wajib Setelah Deploy:** Buka `https://selaras-nadi.pages.dev` di browser **Incognito** tanpa login, klik `Muat Skenario` -> `Jalankan Agen` -> `Setujui Gate 1` -> `Unduh PDF` -> `Verifikasi Audit Chain`.
