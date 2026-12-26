@@ -1,0 +1,375 @@
+@import "tailwindcss";
+@import "../../../docs/design-tokens.css";
+
+@theme inline {
+  --color-sn-canvas: var(--color-canvas);
+  --color-sn-workspace: var(--color-workspace);
+  --color-sn-surface: var(--color-surface);
+  --color-sn-subtle: var(--color-surface-subtle);
+  --color-sn-footer: var(--color-surface-footer);
+  --color-sn-ink: var(--color-foreground);
+  --color-sn-ink-secondary: var(--color-foreground-secondary);
+  --color-sn-ink-muted: var(--color-foreground-muted);
+  --color-sn-border: var(--color-border);
+  --color-sn-border-strong: var(--color-border-strong);
+  --color-sn-pine: var(--color-primary);
+  --color-sn-pine-hover: var(--color-primary-hover);
+  --color-sn-pine-active: var(--color-primary-active);
+  --color-sn-pine-fg: var(--color-primary-foreground);
+  --color-sn-parchment: var(--color-secondary);
+  --color-sn-parchment-fg: var(--color-secondary-foreground);
+  --color-sn-ring: var(--color-ring);
+  --color-sn-ok-fg: var(--color-status-ok-fg);
+  --color-sn-ok-bg: var(--color-status-ok-bg);
+  --color-sn-ok-border: var(--color-status-ok-border);
+  --color-sn-warn-fg: var(--color-status-warn-fg);
+  --color-sn-warn-bg: var(--color-status-warn-bg);
+  --color-sn-warn-border: var(--color-status-warn-border);
+  --color-sn-danger-fg: var(--color-status-danger-fg);
+  --color-sn-danger-bg: var(--color-status-danger-bg);
+  --color-sn-danger-border: var(--color-status-danger-border);
+
+  --font-display: var(--primitive-fontFamily-display);
+  --font-sans: var(--primitive-fontFamily-sans);
+  --font-mono: var(--primitive-fontFamily-mono);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-foreground);
+    font-family: var(--primitive-fontFamily-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-foreground);
+    overflow-x: clip;
+  }
+}
+
+/* Solid opaque light SaaS topbar wrapper immune to third-party header transparency overrides */
+.sn-topbar {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Seamless Light SaaS surface cadence (zero abrupt harsh cuts) */
+.sn-band-hero {
+  background: linear-gradient(
+    180deg,
+    var(--color-surface) 0%,
+    var(--color-canvas) 68%,
+    var(--color-workspace) 100%
+  );
+}
+
+.sn-band-subtle {
+  background: linear-gradient(
+    180deg,
+    var(--color-workspace) 0%,
+    var(--color-surface-subtle) 55%,
+    var(--color-canvas) 100%
+  );
+}
+
+.sn-band-canvas {
+  background: linear-gradient(
+    180deg,
+    var(--color-canvas) 0%,
+    var(--color-workspace) 100%
+  );
+}
+
+.sn-band-footer {
+  background: linear-gradient(
+    180deg,
+    var(--color-workspace) 0%,
+    var(--color-surface-footer) 100%
+  );
+}
+
+/* Deep Maritime Pine SaaS callout band (single restrained brand accent band) */
+.sn-band-pine {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+.sn-pine-surface {
+  background-color: var(--color-primary-hover);
+  border: 1px solid var(--primitive-color-pine-600);
+}
+
+.font-display-editorial {
+  font-family: var(--primitive-fontFamily-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono-num {
+  font-family: var(--primitive-fontFamily-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Elevated SaaS App Window Frame (Landing Hero interactive preview) */
+.sn-app-frame {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 1rem;
+  box-shadow: var(--primitive-shadow-md);
+}
+
+/* Standard SaaS card & manifest sheet (quiet 1px hairline, subtle elevation) */
+.sn-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 0.75rem;
+  box-shadow: var(--card-shadow);
+}
+
+.sn-manifest-sheet {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 0.75rem;
+  box-shadow: var(--card-shadow);
+}
+
+.sn-inset-warm {
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+/* Numeric-style exception callout bar */
+.sn-variance-banner {
+  border-radius: 0.5rem;
+  border-left-width: 3px;
+}
+
+/* Crisp SaaS Buttons (consistent 8px-10px control radius, tactile press feedback) */
+.sn-btn-primary {
+  background-color: var(--button-bg);
+  color: var(--button-fg);
+  border-radius: 0.5rem;
+  transition:
+    background-color var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--primitive-duration-fast) ease;
+}
+
+.sn-btn-primary:hover:not(:disabled) {
+  background-color: var(--button-hover-bg);
+}
+
+.sn-btn-primary:active:not(:disabled) {
+  background-color: var(--color-primary-active);
+  transform: scale(0.98);
+}
+
+.sn-btn-primary:disabled {
+  background-color: var(--color-secondary);
+  color: var(--color-foreground-muted);
+  cursor: not-allowed;
+}
+
+.sn-btn-inverse {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border-radius: 0.5rem;
+  transition:
+    background-color var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sn-btn-inverse:hover:not(:disabled) {
+  background-color: var(--color-canvas);
+}
+
+.sn-btn-inverse:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.sn-btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--button-secondary-fg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  transition:
+    background-color var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--primitive-duration-fast) ease;
+}
+
+.sn-btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-foreground-muted);
+}
+
+.sn-btn-secondary:active:not(:disabled) {
+  background-color: var(--color-border);
+  transform: scale(0.98);
+}
+
+.sn-btn-secondary:disabled {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-foreground-muted);
+  cursor: not-allowed;
+}
+
+.sn-btn-approve {
+  background-color: var(--color-status-ok-fg);
+  color: var(--color-primary-foreground);
+  border-radius: 0.5rem;
+  transition:
+    opacity var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sn-btn-approve:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.sn-btn-approve:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.sn-btn-approve:disabled {
+  background-color: var(--color-secondary);
+  color: var(--color-foreground-muted);
+  cursor: not-allowed;
+}
+
+.sn-btn-danger {
+  background-color: var(--color-status-danger-bg);
+  color: var(--color-status-danger-fg);
+  border: 1px solid var(--color-status-danger-border);
+  border-radius: 0.5rem;
+  transition:
+    background-color var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--primitive-duration-fast) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sn-btn-danger:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.sn-btn-danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.sn-btn-danger:disabled {
+  background-color: var(--color-secondary);
+  color: var(--color-foreground-muted);
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+/* Dashed refusal & split badges (required dual-encoded visual indicators) */
+.sn-badge-refusal {
+  background-color: var(--color-status-danger-bg);
+  color: var(--color-status-danger-fg);
+  border: 1.5px dashed var(--color-status-danger-border);
+}
+
+.sn-badge-split {
+  background-color: var(--color-status-warn-bg);
+  color: var(--color-status-warn-fg);
+  border: 1px dashed var(--color-status-warn-border);
+}
+
+.sn-popover-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.75rem;
+  box-shadow: var(--primitive-shadow-md);
+}
+
+/* Smooth compositor-only entrance transitions */
+@keyframes snStepEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sn-step-enter {
+  animation: snStepEnter var(--primitive-duration-normal) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Accessible range slider styled via design tokens */
+.sn-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--primitive-radius-pill);
+  background: var(--color-border);
+  outline: none;
+}
+
+.sn-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--primitive-radius-pill);
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--primitive-shadow-md);
+  cursor: pointer;
+}
+
+.sn-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--primitive-radius-pill);
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--primitive-shadow-md);
+  cursor: pointer;
+}
+
+.sn-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sn-scroll::-webkit-scrollbar-track {
+  background: var(--color-surface-subtle);
+}
+
+.sn-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--primitive-radius-pill);
+}
+
+.sn-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sn-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
