@@ -29,17 +29,134 @@ Built for **Software Development** under the theme *"Agentic Era: Human-AI Colla
 
 ## Architecture Overview
 
+SelarasNADI separates the **Vite + React workspace** (Cloudflare Pages) from a hardened **FastAPI gateway**, enforcing RBAC (`X-Actor-Role`), idempotency keys, and fail-closed **2-Gate HITL** transitions before persisting state or dispatching notifications. An in-process **PrivacyMasker Vault** and regex **Injection Scanner** guarantee zero raw PII, NPWP, or contract references ever leave the local trust boundary to Gemini 2.5 Flash.
+
+> Interactive explorer (pan/zoom, search, L1/L2/L3 tabs, click-to-inspect drawer, PNG/SVG/PDF export): [./docs/architecture-diagram.html](./docs/architecture-diagram.html)
+
 ```mermaid
-flowchart LR
-    UI["Vite + React Client UI<br/>(Cloudflare Pages · DESIGN.md Tokens)"] <--> GW["FastAPI Gateway<br/>RBAC · Rate Limit · Pydantic"]
-    GW --> OPT["Deterministic Engines<br/>PuLP MILP · 3-Way Match · scikit-learn"]
-    GW --> MASK["PrivacyMasker & Guardrails<br/>Tokenize PII · Strip Prompt Injection"]
-    MASK <--> LLM["Gemini 2.5 Flash<br/>Native Function Calling<br/>(or Deterministic Fallback)"]
-    GW --> HITL["2-Gate HITL Policy Guard<br/>Gate 1 Commercial · Gate 2 Finance"]
-    HITL --> DB[("SQLite / PostgreSQL<br/>Fernet Encrypted Refs")]
-    HITL --> AUD["SHA-256 Hash-Chained<br/>Immutable Audit Log"]
-    HITL --> OUT["PDF Dossier &<br/>SSRF-Safe Webhook"]
+flowchart TB
+  actor_comm(("Commercial Manager"))
+  actor_fin(("Finance Controller"))
+
+  subgraph layer_client ["Client SPA (Cloudflare Pages)"]
+    web_ui["React Workspace (App.tsx)"]
+    api_client["Typed API Client (api.ts)"]
+  end
+
+  subgraph layer_gateway ["FastAPI Gateway & Security"]
+    sec_mw["Headers & Rate Limit (middleware.py)"]
+    rbac_auth["RBAC & Idempotency (auth.py)"]
+    api_routers["REST Routers (routers/)"]
+    policy_guard["HITL State Guard (policy_guard.py)"]
+  end
+
+  subgraph layer_agent ["Agent & Privacy Boundary"]
+    guardrails["Injection Scanner (guardrails.py)"]
+    agent_orch["Orchestrator (orchestrator.py)"]
+    agent_tools["Allowlisted Tools (tools.py)"]
+    privacy_mask["PrivacyMasker Vault (privacy_masker.py)"]
+  end
+
+  subgraph layer_engines ["Deterministic Engines & Services"]
+    batch_opt["PuLP MILP & Guard (batch_optimizer.py)"]
+    recon_eng["3-Way Reconciler (reconciler.py)"]
+    ml_risk["Local ML Risk (ml_risk.py)"]
+    crypto_svc["Fernet & SHA-256 (crypto.py)"]
+    pdf_svc["PDF Dossier (pdf_dossier.py)"]
+  end
+
+  subgraph layer_data ["Persistence & Audit"]
+    db_main[("SQLite / Postgres (models.py)")]
+    audit_chain[("Audit Hash Chain (audit_service.py)")]
+  end
+
+  gemini_ext["Gemini 2.5 Flash API"]
+  webhook_ext["Webhook Sink (webhook.py)"]
+
+  actor_comm -->|"Gate 1 / Split"| web_ui
+  actor_fin -->|"Gate 2 / Reconcile"| web_ui
+  web_ui -->|"State & actions"| api_client
+  api_client -->|"HTTPS / JSON"| sec_mw
+  sec_mw -->|"Enforces limits"| rbac_auth
+  rbac_auth -->|"Role & idem key"| api_routers
+  api_routers -->|"Checks transition"| policy_guard
+  api_routers -->|"POST /agent/run"| agent_orch
+  api_routers -->|"GET dossier.pdf"| pdf_svc
+  api_routers -.->|"Encrypts refs"| crypto_svc
+  api_routers -.->|"SSRF-safe POST"| webhook_ext
+  api_routers -->|"Logs event"| audit_chain
+  agent_orch -->|"Scans prompt"| guardrails
+  agent_orch -->|"Calls tools"| agent_tools
+  agent_orch -->|"Tokenizes PII"| privacy_mask
+  agent_orch -->|"Logs run"| audit_chain
+  privacy_mask -.->|"Tokenized only"| gemini_ext
+  agent_tools -->|"Optimizes POs"| batch_opt
+  agent_tools -->|"Matches cash"| recon_eng
+  agent_tools -->|"Writes drafts"| db_main
+  batch_opt -->|"Delay risk"| ml_risk
+  recon_eng -->|"Anomaly score"| ml_risk
+  policy_guard -->|"Guards Gate 1/2"| db_main
+  crypto_svc -->|"Ciphertext refs"| db_main
+  audit_chain -->|"Appends hash"| db_main
+
+  classDef client fill:#E0F2FE,stroke:#0284C7,stroke-width:1.5px,color:#0C4A6E
+  classDef backend fill:#E0E7FF,stroke:#4F46E5,stroke-width:1.5px,color:#1E1B4B
+  classDef data fill:#DCFCE7,stroke:#16A34A,stroke-width:1.5px,color:#14532D
+  classDef external fill:#FEF3C7,stroke:#D97706,stroke-width:1.5px,color:#78350F
+  classDef security fill:#FFE4E6,stroke:#E11D48,stroke-width:1.5px,color:#881337
+  classDef infra fill:#F1F5F9,stroke:#475569,stroke-width:1.5px,color:#0F172A
+
+  class actor_comm,actor_fin,web_ui,api_client client
+  class sec_mw,rbac_auth,policy_guard,guardrails,privacy_mask,crypto_svc security
+  class api_routers,agent_orch,agent_tools,batch_opt,recon_eng,ml_risk backend
+  class db_main,audit_chain data
+  class pdf_svc infra
+  class gemini_ext,webhook_ext external
+
+  click web_ui "https://github.com/Mufath/selaras-nadi/blob/main/frontend/src/App.tsx" "Open React Workspace"
+  click api_client "https://github.com/Mufath/selaras-nadi/blob/main/frontend/src/lib/api.ts" "Open Typed API Client"
+  click sec_mw "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/middleware.py" "Open Security Middleware"
+  click rbac_auth "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/auth.py" "Open RBAC Guard"
+  click api_routers "https://github.com/Mufath/selaras-nadi/tree/main/backend/app/routers" "Open REST Routers"
+  click policy_guard "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/policy_guard.py" "Open HITL State Guard"
+  click guardrails "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/guardrails.py" "Open Injection Scanner"
+  click agent_orch "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/agent/orchestrator.py" "Open Orchestrator"
+  click agent_tools "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/agent/tools.py" "Open Allowlisted Tools"
+  click privacy_mask "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/privacy_masker.py" "Open PrivacyMasker"
+  click batch_opt "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/engines/batch_optimizer.py" "Open Batch Optimizer"
+  click recon_eng "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/engines/reconciler.py" "Open 3-Way Reconciler"
+  click ml_risk "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/engines/ml_risk.py" "Open ML Risk Engine"
+  click crypto_svc "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/crypto.py" "Open Crypto Module"
+  click pdf_svc "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/services/pdf_dossier.py" "Open PDF Dossier"
+  click db_main "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/models.py" "Open SQLAlchemy Models"
+  click audit_chain "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/services/audit_service.py" "Open Audit Hash Chain"
+  click gemini_ext "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/config.py" "Open LLM Config"
+  click webhook_ext "https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/webhook.py" "Open SSRF-Safe Webhook"
 ```
+
+*Layer colors: Sky = Client/Actors, Indigo = Backend/Engines, Emerald = Data/Audit, Amber = External, Rose = Security/Privacy, Slate = Infra/Output.*
+
+| Node ID | Layer | Component | Verified Path(s) | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| `web_ui` | Client | React Workspace | [`frontend/src/App.tsx`](https://github.com/Mufath/selaras-nadi/blob/main/frontend/src/App.tsx) | Landing, pipeline, Gate 1/2 panels, and audit UI |
+| `api_client` | Client | Typed API Client | [`frontend/src/lib/api.ts`](https://github.com/Mufath/selaras-nadi/blob/main/frontend/src/lib/api.ts) | Injects `X-Actor-Role` and `X-Idempotency-Key` headers |
+| `sec_mw` | Security | Headers & Rate Limit | [`backend/app/security/middleware.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/middleware.py) | 1 MiB body limit, 120 req/min sliding window, CSP |
+| `rbac_auth` | Security | RBAC & Idempotency | [`backend/app/security/auth.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/auth.py) | Strict server-side BFLA separation (`403`) |
+| `api_routers` | Backend | REST Routers | [`backend/app/routers`](https://github.com/Mufath/selaras-nadi/tree/main/backend/app/routers) | Scenarios, agent, Gate 1 batches, Gate 2 settlements, audit |
+| `policy_guard` | Security | HITL State Guard | [`backend/app/security/policy_guard.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/policy_guard.py) | Fail-closed state transitions and replay protection |
+| `guardrails` | Security | Injection Scanner | [`backend/app/security/guardrails.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/guardrails.py) | Blocks prompt injection, HITL bypass, and exfiltration |
+| `agent_orch` | Backend | Orchestrator | [`backend/app/agent/orchestrator.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/agent/orchestrator.py) | Gemini Function Calling loop with deterministic fallback |
+| `agent_tools` | Backend | Allowlisted Tools | [`backend/app/agent/tools.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/agent/tools.py) | Read/draft-only tools (cannot approve Gate 1 or Gate 2) |
+| `privacy_mask` | Security | PrivacyMasker Vault | [`backend/app/security/privacy_masker.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/privacy_masker.py) | Local PII tokenization + outbound zero-leak verification |
+| `batch_opt` | Backend | PuLP MILP & Guard | [`batch_optimizer.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/engines/batch_optimizer.py), [`compliance_guard.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/engines/compliance_guard.py) | Exact PT DSI tariffs, DHE USD 250k cliff, CBC safe split |
+| `recon_eng` | Backend | 3-Way Reconciler | [`backend/app/engines/reconciler.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/engines/reconciler.py) | PEB/CoA/CoW/Bank match and refusal gate (`< 0.70`) |
+| `ml_risk` | Backend | Local ML Risk | [`backend/app/engines/ml_risk.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/engines/ml_risk.py) | `LogisticRegression` delay risk + `IsolationForest` anomaly |
+| `crypto_svc` | Security | Fernet & SHA-256 | [`backend/app/security/crypto.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/crypto.py) | Encrypts L3 contract/bank refs and computes chain hashes |
+| `pdf_svc` | Infra | PDF Dossier | [`backend/app/services/pdf_dossier.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/services/pdf_dossier.py) | XML-escaped monochrome ReportLab pre-PEB dossier |
+| `db_main` | Data | SQLite / Postgres | [`backend/app/models.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/models.py) | 7 SQLAlchemy 2.0 tables with encrypted references |
+| `audit_chain` | Data | Audit Hash Chain | [`backend/app/services/audit_service.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/services/audit_service.py) | Tamper-evident SHA-256 chain (`GET /api/v1/audit/verify`) |
+| `gemini_ext` | External | Gemini 2.5 Flash | [`backend/app/config.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/config.py) | Optional Google GenAI SDK (tokenized payloads only) |
+| `webhook_ext` | External | Webhook Sink | [`backend/app/security/webhook.py`](https://github.com/Mufath/selaras-nadi/blob/main/backend/app/security/webhook.py) | Post-Gate 2 `mock://` sink and SSRF IP filter |
 
 ---
 
