@@ -19,8 +19,8 @@ Built for **Software Development** under the theme *"Agentic Era: Human-AI Colla
 
 ## Key Features
 
-- **Constrained Export Batch Optimizer & DHE Cliff Guard:** Consolidates eligible CPO orders (matching buyer, HS Code, destination port, and compatible shipping window), computes exact PT DSI tariffs (`Rp2,500,000/contract + 0.50% FOB PEB`, minimum `Rp10,000/PEB`), evaluates demurrage/storage penalties and the **DHE SDA USD 250,000 retention threshold** (PP 21/2026), and provides a 1-click **PuLP MILP Safe Split** (`POST /api/v1/batches/{id}/apply-safe-split`).
-- **Zero-Raw-Contract Privacy Masker & Guardrails:** Tokenizes classified buyer names, 16-digit NPWP/NITKU, contract references, and bank accounts locally (`[BUYER_01]`, `[TAX_01]`, `[ACCT_01]`) before every LLM call (`MITRE ATLAS AML.T0057`) and neutralizes direct/indirect prompt injection (`OWASP LLM01` / `AML.T0051`).
+- **Constrained Export Batch Optimizer & DHE Cliff Guard:** Consolidates eligible CPO orders (matching buyer, HS Code, destination port, and compatible shipping window), computes exact PT DSI tariffs (`Rp2,500,000/contract + 0.50% FOB PEB`, minimum `Rp10,000/PEB`), evaluates demurrage/storage penalties and the **DHE SDA USD 250,000 Compliance & Treasury Cliff** (PP 36/2023 as amended through PP 8/2025–PP 44/2026: 12-month Himbara special-account governance, FX conversion spread/loss of natural USD hedge despite PP 44/2026's 100% IDR conversion allowance, and Customs export-suspension risk), and provides a 1-click **PuLP MILP Safe Split** (`POST /api/v1/batches/{id}/apply-safe-split`).
+- **Zero-Raw-Contract Privacy Masker & Guardrails:** Tokenizes classified buyer/PIC names, 16-digit NPWP/NITKU, contract references, and bank accounts locally (`[BUYER_01]`, `[TAX_01]`, `[ACCT_01]`) before every LLM call (`MITRE ATLAS AML.T0057`, aligned with **Indonesia PDP Law No. 27/2022 Art. 10 & 56** for natural-person PIC data, human oversight, and cross-border transfers plus **Trade Secrets Law No. 30/2000** for corporate contracts) and neutralizes direct/indirect prompt injection (`OWASP LLM01` / `AML.T0051`).
 - **3-Way Settlement Reconciler & Local ML Risk:** Matches Contract/PEB against CoA/CoW + Final Invoice and Bank Credit deterministically, pairs with local `scikit-learn` (`LogisticRegression` delay risk and `IsolationForest` short-pay anomaly detection), and enforces an official **Refusal Gate** (`NEED_MANUAL_REVIEW`) when documentary confidence is below `0.70`.
 - **Hard 2-Gate HITL & Cryptographic Audit Chain:** Enforces server-side RBAC separation (`COMMERCIAL_MANAGER` for Gate 1, `FINANCE_CONTROLLER` for Gate 2; cross-role attempts return `403 Forbidden`), idempotency locks, SSRF-safe webhooks (`OWASP API7`), Fernet encryption at rest, monochrome ReportLab PDF dossiers, and a verifiable SHA-256 hash-chained audit log (`GET /api/v1/audit/verify`).
 - **1-Click Synthetic Benchmark (21 CPO POs, 3 Contrasting Scenarios):** Loads 100% synthetic data (`SCN-01` saving pass, `SCN-02` DHE cliff and demurrage rejection, `SCN-03` ML short-pay anomaly, indirect prompt injection, and missing-document refusal).
@@ -66,7 +66,7 @@ selaras-nadi/
 │   │   ├── routers/                # scenarios, agent, batches, settlements, audit
 │   │   ├── security/               # privacy_masker, guardrails, auth, crypto, policy_guard, webhook
 │   │   └── services/               # audit_service, pdf_dossier, seed_scenarios
-│   ├── tests/                      # 14 unit, cybersecurity, and E2E API tests
+│   ├── tests/                      # 17 unit, cybersecurity, and E2E API tests
 │   └── Dockerfile                  # Non-root hardened container
 ├── frontend/                       # Vite + React + TypeScript + Tailwind v4 SPA (Cloudflare Pages)
 └── docs/                           # PRD, API Contract, Security Architecture, Design Tokens, AI Guide
@@ -106,7 +106,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# Run all 14 unit, security, and E2E tests
+# Run all 17 unit, security, and E2E tests
 python -m pytest -v
 
 # Start FastAPI server (Swagger UI at http://localhost:8000/docs)
@@ -157,4 +157,4 @@ SelarasNADI requires **no login wall** for jury review or public voting. Switch 
 - **License:** Licensed under the [MIT License](./LICENSE). Third-party packages remain under their respective open-source licenses.
 - **Synthetic Data Notice:** All buyer entities, NPWP numbers, contracts, and bank remittances are 100% synthetic data; there is no live connection to government or banking APIs.
 - **AI Assistance Declaration:** AI coding assistants were used for brainstorming, architecture design, documentation, and debugging, and are formally declared in the Tech League 2026 Statement of Originality and Final Pitch Deck.
-- **Documentation:** [DESIGN.md](./DESIGN.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [PRD](./docs/PRD.md) · [API Contract](./docs/API_CONTRACT.md) · [Security Architecture](./docs/SECURITY_ARCHITECTURE.md) · [AI Setup Guide](./docs/AI_AGENT_SETUP_GUIDE.md)
+- **Documentation:** [DESIGN.md](./DESIGN.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [PRD](./docs/PRD.md) · [API Contract](./docs/API_CONTRACT.md) · [Security Architecture](./docs/SECURITY_ARCHITECTURE.md) · [Validation & References](./docs/VALIDATION_EVIDENCE.md) · [AI Setup Guide](./docs/AI_AGENT_SETUP_GUIDE.md)

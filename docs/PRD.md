@@ -12,7 +12,7 @@
 
 **SelarasNADI** adalah aplikasi web *agentic AI* untuk divisi komersial dan keuangan eksportir komoditas strategis Indonesia (fokus MVP: **kelapa sawit / CPO**, Permendag 37/2026) yang mengoptimalkan konsolidasi kontrak ekspor sebelum pengapalan (**60% bobot sistem**) dan merekonsiliasi kas bersih pasca-pencairan (**40% bobot sistem**) dalam satu siklus tertutup berbasis `Batch ID`.
 
-Latar belakang regulasi: mulai **1 Januari 2027** (PP 45/2026 & Permendag 36–38/2026), kontrak ekspor komoditas strategis wajib divalidasi melalui **Portal NADI (PT DSI)** dengan tarif layanan **Rp2.500.000 per kontrak PDF** ditambah **0,50% nilai FOB PEB** (minimum Rp10.000/PEB), sementara ekspor dengan nilai PPE ≥ **USD 250.000** terikat ketentuan **DHE SDA** (PP 36/2023 jo. PP 21/2026: retensi 100% selama 12 bulan di Reksus bank Himbara).
+Latar belakang regulasi: mulai **1 Januari 2027** (PP 45/2026 & Permendag 36–38/2026), kontrak ekspor komoditas strategis wajib divalidasi melalui **Portal NADI (PT DSI)** dengan tarif layanan **Rp2.500.000 per kontrak PDF** ditambah **0,50% nilai FOB PEB** (minimum Rp10.000/PEB), sementara ekspor dengan nilai PPE ≥ **USD 250.000** terikat rezim **DHE SDA** (PP 36/2023 jo. PP 8/2025, PP 2/2026, PP 21/2026, dan **PP 44/2026** efektif 1 Des 2026: kewajiban penempatan 100% selama 12 bulan di Reksus bank Himbara; meski PP 44/2026 melonggarkan konversi ke Rupiah hingga 100% di Himbara, menembus ambang ini tetap memicu *Compliance & Treasury Cliff* berupa friksi konversi FX/hilangnya *natural USD hedge*, administrasi bermeterai, dan risiko sanksi penangguhan ekspor Bea Cukai). Seluruh parameter tarif & ambang disimpan dinamis pada tabel `policy_rules`.
 
 ---
 
@@ -76,5 +76,5 @@ Aplikasi wajib menyediakan tombol 1-klik yang memuat **3 skenario kontras** (tot
 ## 7. Batasan Ruang Lingkup (*Out of Scope*)
 
 * Tidak terhubung langsung ke API privat Portal NADI (`nadi.dsi.id`), CEISA Bea Cukai, atau API bank komersial.
-* Tidak mendukung multi-komoditas penuh di MVP (batu bara & *ferroalloy* masuk *roadmap* Fase 1 pasca-lomba; struktur `policy_rules` sudah siap).
+* Tidak mendukung multi-komoditas penuh di MVP (batu bara & *ferroalloy* masuk *roadmap* Fase 1 pasca-lomba bersama validasi otomatis **Laporan Surveyor (LS)** yang wajib dilampirkan pada PPE kelapa sawit mulai **1 Maret 2027** serta pengecekan kuota DMO; struktur `policy_rules` sudah siap).
 * Tidak memproses berkas PDF scan gambar nyata dengan OCR berat di MVP (menggunakan struktur data dokumen sintetis).

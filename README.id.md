@@ -19,8 +19,8 @@ Dikembangkan untuk **Tech League GDGoC IPB 2026 (Cabang Software Development)** 
 
 ## Fitur Utama
 
-- **Constrained Export Batch Optimizer & DHE Cliff Guard:** Mengelompokkan PO CPO yang memenuhi syarat keras (pembeli, HS Code, pelabuhan tujuan, dan jendela kirim kompatibel), menghitung tarif PT DSI (`Rp2.500.000/kontrak + 0,50% FOB PEB`, min. `Rp10.000/PEB`), memperhitungkan penalti/biaya simpan serta ambang retensi **DHE SDA USD 250.000** (PP 21/2026), dan menyediakan aksi 1-klik **PuLP MILP Safe Split** (`POST /api/v1/batches/{id}/apply-safe-split`).
-- **Zero-Raw-Contract Privacy Masker & Guardrails:** Mengubah nama pembeli, NPWP 16 digit/NITKU, referensi kontrak, dan rekening menjadi token anonim lokal (`[BUYER_01]`, `[TAX_01]`, `[ACCT_01]`) sebelum setiap panggilan LLM (`MITRE ATLAS AML.T0057`) serta menetralkan serangan *prompt injection* langsung/tak langsung (`OWASP LLM01` / `AML.T0051`).
+- **Constrained Export Batch Optimizer & DHE Cliff Guard:** Mengelompokkan PO CPO yang memenuhi syarat keras (pembeli, HS Code, pelabuhan tujuan, dan jendela kirim kompatibel), menghitung tarif PT DSI (`Rp2.500.000/kontrak + 0,50% FOB PEB`, min. `Rp10.000/PEB`), memperhitungkan penalti/biaya simpan serta ambang **DHE SDA USD 250.000** (*Compliance & Treasury Cliff* berdasarkan rantai PP 36/2023 jo. PP 8/2025–PP 44/2026: kewajiban Reksus Himbara 12 bulan, friksi konversi FX, dan risiko penangguhan ekspor Bea Cukai), dan menyediakan aksi 1-klik **PuLP MILP Safe Split** (`POST /api/v1/batches/{id}/apply-safe-split`).
+- **Zero-Raw-Contract Privacy Masker & Guardrails:** Mengubah nama pembeli/PIC, NPWP 16 digit/NITKU, referensi kontrak, dan rekening menjadi token anonim lokal (`[BUYER_01]`, `[TAX_01]`, `[ACCT_01]`) sebelum setiap panggilan LLM (`MITRE ATLAS AML.T0057`, selaras **UU PDP UU 27/2022 Pasal 10 & 56** untuk data pribadi PIC/transfer lintas batas serta **UU Rahasia Dagang UU 30/2000** untuk kontrak badan hukum) dan menetralkan serangan *prompt injection* langsung/tak langsung (`OWASP LLM01` / `AML.T0051`).
 - **3-Way Settlement Reconciler & ML Risiko Lokal:** Mencocokkan Kontrak/PEB terhadap CoA/CoW + *Final Invoice* dan Mutasi Bank secara deterministik, dilengkapi `scikit-learn` (`LogisticRegression` risiko telat & `IsolationForest` deteksi *short-payment*), serta kebijakan **Refusal** (`NEED_MANUAL_REVIEW`) bila skor *confidence* di bawah `0,70`.
 - **Hard 2-Gate HITL & Rantai Audit SHA-256:** Memisahkan peran ketat di server (`COMMERCIAL_MANAGER` khusus Gate 1, `FINANCE_CONTROLLER` khusus Gate 2; lintas peran ditolak `403 Forbidden`), kunci *idempotency*, *webhook* anti-SSRF (`OWASP API7`), enkripsi Fernet, ekspor PDF Dossier monokrom, serta verifikasi integritas audit (`GET /api/v1/audit/verify`).
 - **1-Klik Benchmark Sintetis (21 PO CPO, 3 Skenario Kontras):** Memuat 100% data sintetis (`SCN-01` konsolidasi hemat, `SCN-02` penolakan *DHE cliff* & penalti tunggu, `SCN-03` anomali *short-pay*, injeksi *prompt* tak langsung, & *refusal* bukti kurang).
@@ -66,7 +66,7 @@ selaras-nadi/
 │   │   ├── routers/                # scenarios, agent, batches, settlements, audit
 │   │   ├── security/               # privacy_masker, guardrails, auth, crypto, policy_guard, webhook
 │   │   └── services/               # audit_service, pdf_dossier, seed_scenarios
-│   ├── tests/                      # 14 tes unit, keamanan, dan E2E API
+│   ├── tests/                      # 17 tes unit, keamanan, dan E2E API
 │   └── Dockerfile                  # Container non-root
 ├── frontend/                       # SPA Vite + React + TypeScript + Tailwind v4 (Cloudflare Pages)
 └── docs/                           # PRD, Kontrak API, Arsitektur Keamanan, Token Desain, Panduan AI
@@ -106,7 +106,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# Jalankan seluruh 14 tes unit, keamanan, dan E2E
+# Jalankan seluruh 17 tes unit, keamanan, dan E2E
 python -m pytest -v
 
 # Jalankan server FastAPI (Swagger UI di http://localhost:8000/docs)
@@ -157,4 +157,4 @@ SelarasNADI dirancang **tanpa hambatan *login*** bagi juri dan pemilih publik. G
 - **Lisensi:** Dirilis di bawah [Lisensi MIT](./LICENSE). Pustaka pihak ketiga tetap mengikuti lisensi terbuka masing-masing.
 - **Deklarasi Data Sintetis:** Seluruh entitas pembeli, NPWP, kontrak, dan mutasi bank adalah 100% data sintetis tanpa koneksi ke API pemerintah/bank.
 - **Deklarasi Alat Bantu AI:** Alat bantu AI digunakan untuk *brainstorming*, perancangan arsitektur, dokumentasi, dan *debugging* serta dideklarasikan secara resmi pada Surat Pernyataan Orisinalitas dan Pitch Deck Tech League 2026.
-- **Dokumentasi:** [DESIGN.md](./DESIGN.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [PRD](./docs/PRD.md) · [Kontrak API](./docs/API_CONTRACT.md) · [Arsitektur Keamanan](./docs/SECURITY_ARCHITECTURE.md) · [Panduan Setup AI](./docs/AI_AGENT_SETUP_GUIDE.md)
+- **Dokumentasi:** [DESIGN.md](./DESIGN.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [PRD](./docs/PRD.md) · [Kontrak API](./docs/API_CONTRACT.md) · [Arsitektur Keamanan](./docs/SECURITY_ARCHITECTURE.md) · [Validasi & Referensi](./docs/VALIDATION_EVIDENCE.md) · [Panduan Setup AI](./docs/AI_AGENT_SETUP_GUIDE.md)
