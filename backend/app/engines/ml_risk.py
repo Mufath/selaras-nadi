@@ -40,7 +40,8 @@ def _train_delay_risk_model():
     X = np.column_stack([wait_days, order_count, congestion, qty_kt])
     logits = -3.2 + 0.38 * wait_days + 0.10 * order_count + 3.4 * congestion + 0.35 * qty_kt
     probs = 1.0 / (1.0 + np.exp(-logits))
-    y = (probs >= 0.50).astype(int)
+    # Genuine Bernoulli logistic data-generating process (deterministic via fixed seed)
+    y = rng.binomial(1, probs).astype(int)
 
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)

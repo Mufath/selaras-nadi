@@ -14,7 +14,7 @@ class ComplianceReport:
 
 def check_batch_compliance(orders: Sequence[ExportOrder], rule: PolicyRule) -> ComplianceReport:
     """
-    Compliance-by-Design Guardrail (PP 45/2026, Permendag 37/2026, PP 21/2026):
+    Compliance-by-Design Guardrail (PP 45/2026, Permendag 37/2026, PP 36/2023 jo. PP 44/2026):
     1. Enforces hard commercial homogeneity (same buyer, HS Code, port).
     2. Flags potential under-invoicing if unit FOB price falls below reference floor.
     3. Flags suspicious artificial splitting right below the USD 250,000 DHE threshold.

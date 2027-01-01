@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     llm_provider: str = "gemini"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
+    gemini_timeout_ms: int = 12_000
 
     # Security Controls
     rate_limit_requests_per_minute: int = 120
