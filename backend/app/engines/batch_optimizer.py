@@ -91,7 +91,8 @@ def evaluate_order_group(orders: Sequence[ExportOrder], rule: PolicyRule) -> Bat
     )
     delay_penalty = base_penalty + risk_weighted_demurrage
 
-    # DHE SDA Liquidity Cliff (PP 21/2026): >= USD 250,000 triggers 100% 12-month retention
+    # DHE SDA Compliance & Treasury Cliff (PP 36/2023 jo. PP 8/2025–PP 44/2026):
+    # >= USD 250,000 triggers 12-month Himbara Reksus governance, FX/treasury friction & Customs suspension risk
     fob_usd = total_fob / float(rule.fx_rate_idr)
     dhe_lock_flag = fob_usd >= float(rule.dhe_threshold_usd)
     # Only count incremental DHE cost if individual orders were BELOW threshold before consolidation
@@ -108,7 +109,7 @@ def evaluate_order_group(orders: Sequence[ExportOrder], rule: PolicyRule) -> Bat
     if dhe_lock_flag and not any_single_above:
         flags.append(
             f"DHE_CLIFF_TRIGGERED: Total FOB USD {fob_usd:,.0f} >= USD {rule.dhe_threshold_usd:,} "
-            f"(100% retensi 12 bulan PP 21/2026; estimasi beban modal kerja Rp{dhe_liquidity_cost:,})."
+            f"(rezim Reksus Himbara 12 bln PP 36/2023 jo. PP 44/2026; estimasi beban treasury/FX Rp{dhe_liquidity_cost:,})."
         )
     if overdue_days > 0:
         flags.append(

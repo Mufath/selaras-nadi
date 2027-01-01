@@ -26,7 +26,7 @@ def ensure_default_policy(db: Session) -> PolicyRule:
     rule = PolicyRule(
         rule_id="DSI-CPO-2027-V1",
         commodity_code="CPO",
-        regulation_ref="PP 45/2026, Permendag 37/2026, PP 21/2026 (DHE SDA)",
+        regulation_ref="PP 45/2026, Permendag 37/2026, PP 36/2023 jo. PP 44/2026 (DHE SDA)",
         fixed_fee_idr=2_500_000,
         var_fee_pct=0.005,
         min_var_fee_idr=10_000,
@@ -78,7 +78,8 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
     if "SCN-01" in target_scenarios:
         for idx in range(1, 7):
             fob = 200_000_000  # Rp200M each -> total Rp1.2B (~USD 75k < USD 250k)
-            qty = round(fob / 14_000_000, 2)
+            unit_price = 15_400_000  # Acuan tender KPBN Des 2026 (~Rp15.400/kg)
+            qty = round(fob / unit_price, 2)
             o = ExportOrder(
                 order_id=f"PO-SCN01-00{idx}",
                 scenario_id="SCN-01",
@@ -87,17 +88,17 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
                 buyer_tax_id_masked="01.234.567.8-901.000",
                 encrypted_contract_ref=encrypt_secret(f"CTR-CPO-2027-00{idx}|ACCT-HIMBARA-882100{idx}"),
                 hs_code="1511.10.00",
-                commodity_grade="CPO FFA<=4.5%",
+                commodity_grade="CPO FFA<=4.5% (PORAM No. 7)",
                 port_dest="Port Klang (MYPKG)",
                 qty_mt=qty,
-                unit_price_idr=14_000_000,
+                unit_price_idr=unit_price,
                 fob_value_idr=fob,
                 ship_window_start=date(2027, 1, 5 + (idx % 2)),
                 ship_window_end=date(2027, 1, 14),
                 daily_delay_penalty_idr=600_000,
                 daily_storage_cost_idr=120_000,
                 vessel_congestion_idx=0.18,
-                notes_untrusted="Standard CPO bulk shipment, FFA max 4.5%, surveyor Sucofindo (dummy).",
+                notes_untrusted="Acuan PORAM No. 7 §4 (FOB, laycan 14h), FFA maks 4.5% M&I 0.25%, surveyor Sucofindo (sintetis).",
                 status="OPEN",
             )
             db.add(o)
@@ -108,7 +109,8 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
         # Group A: 4 orders x Rp1.15B = Rp4.6B (~USD 287,500 >= USD 250,000!)
         for idx in range(1, 5):
             fob = 1_150_000_000
-            qty = round(fob / 14_500_000, 2)
+            unit_price = 15_600_000  # Acuan KPBN Dumai Des 2026 (~Rp15.600/kg)
+            qty = round(fob / unit_price, 2)
             o = ExportOrder(
                 order_id=f"PO-SCN02A-0{idx}",
                 scenario_id="SCN-02",
@@ -117,17 +119,17 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
                 buyer_tax_id_masked="02.888.999.1-012.000",
                 encrypted_contract_ref=encrypt_secret(f"CTR-RTM-2027-0{idx}|SWIFT-NL99DUMMY0{idx}"),
                 hs_code="1511.10.00",
-                commodity_grade="CPO RSPO MB",
+                commodity_grade="CPO RSPO MB (FOSFA 81)",
                 port_dest="Port of Rotterdam (NLRTM)",
                 qty_mt=qty,
-                unit_price_idr=14_500_000,
+                unit_price_idr=unit_price,
                 fob_value_idr=fob,
                 ship_window_start=date(2027, 1, 6),
                 ship_window_end=date(2027, 1, 18),
                 daily_delay_penalty_idr=1_200_000,
                 daily_storage_cost_idr=200_000,
                 vessel_congestion_idx=0.25,
-                notes_untrusted="Bulk RSPO CPO parcel; verify DHE retention impact before locking PEB.",
+                notes_untrusted="Acuan FOSFA 81 §6 (CIF, asuransi 105%, toleransi berat CoW); cek dampak DHE USD 250rb sebelum kunci PEB.",
                 status="OPEN",
             )
             db.add(o)
@@ -138,7 +140,8 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
         ends = [date(2027, 1, 6), date(2027, 1, 9), date(2027, 1, 16)]
         for idx in range(3):
             fob = 180_000_000
-            qty = round(fob / 13_800_000, 2)
+            unit_price = 15_340_000  # Acuan KPBN FOB Talang Duku Des 2026 (~Rp15.340/kg)
+            qty = round(fob / unit_price, 2)
             o = ExportOrder(
                 order_id=f"PO-SCN02B-0{idx + 1}",
                 scenario_id="SCN-02",
@@ -147,17 +150,17 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
                 buyer_tax_id_masked="03.555.444.2-301.000",
                 encrypted_contract_ref=encrypt_secret(f"CTR-IND-2027-0{idx + 1}|ACCT-IN00991{idx}"),
                 hs_code="1511.10.00",
-                commodity_grade="CPO Standard",
+                commodity_grade="CPO Standard (PORAM No. 7)",
                 port_dest="Chennai Port (INMAA)",
                 qty_mt=qty,
-                unit_price_idr=13_800_000,
+                unit_price_idr=unit_price,
                 fob_value_idr=fob,
                 ship_window_start=starts[idx],
                 ship_window_end=ends[idx],
                 daily_delay_penalty_idr=3_200_000,
                 daily_storage_cost_idr=350_000,
                 vessel_congestion_idx=0.84,
-                notes_untrusted="Urgent laycan window; heavy demurrage USD 200/day penalty if missed.",
+                notes_untrusted="Acuan PORAM No. 7 laytime & demurrage ketat (USD 200/hari bila lewat jadwal sandar).",
                 status="OPEN",
             )
             db.add(o)
@@ -234,17 +237,17 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
                 buyer_tax_id_masked="04.321.654.9-701.000",
                 encrypted_contract_ref=encrypt_secret(f"CTR-SIN-2027-0{idx}|ACCT-MANDIRI-009911"),
                 hs_code="1511.10.00",
-                commodity_grade="CPO FFA<=5%",
+                commodity_grade="CPO FFA<=5% (FOSFA 81)",
                 port_dest=b_anom.port_dest,
-                qty_mt=14.29,
-                unit_price_idr=14_000_000,
+                qty_mt=round(200_000_000 / 15_350_000, 2),
+                unit_price_idr=15_350_000,
                 fob_value_idr=200_000_000,
                 ship_window_start=date(2027, 1, 2),
                 ship_window_end=date(2027, 1, 8),
                 daily_delay_penalty_idr=500_000,
                 daily_storage_cost_idr=90_000,
                 vessel_congestion_idx=0.14,
-                notes_untrusted="Historical locked PO shipped via Port of Singapore.",
+                notes_untrusted="PO terkunci acuan FOSFA 81 menuju Port of Singapore (KPBN Des 2026).",
                 status="LOCKED_IN_BATCH",
             )
             db.add(o_hist)
@@ -260,17 +263,17 @@ def seed_scenarios(db: Session, scenario_id: str = "ALL", reset: bool = True) ->
                 buyer_tax_id_masked="05.777.888.2-602.000",
                 encrypted_contract_ref=encrypt_secret(f"CTR-KHH-2027-0{idx}|ACCT-BNI-004455"),
                 hs_code="1511.10.00",
-                commodity_grade="CPO Standard",
+                commodity_grade="CPO Standard (PORAM No. 7)",
                 port_dest=b_ref.port_dest,
-                qty_mt=14.28,
-                unit_price_idr=14_000_000,
+                qty_mt=round(200_000_000 / 15_350_000, 2),
+                unit_price_idr=15_350_000,
                 fob_value_idr=200_000_000,
                 ship_window_start=date(2027, 1, 3),
                 ship_window_end=date(2027, 1, 10),
                 daily_delay_penalty_idr=500_000,
                 daily_storage_cost_idr=80_000,
                 vessel_congestion_idx=0.19,
-                notes_untrusted="Historical locked PO pending CoA & final invoice from surveyor.",
+                notes_untrusted="PO terkunci acuan PORAM No. 7; menunggu CoA & Invoice Final dari surveyor.",
                 status="LOCKED_IN_BATCH",
             )
             db.add(o_hist2)

@@ -4,7 +4,7 @@
 > Built in compliance with Mufath's `living-ui-craft`, `unslop`, and `design-system` skills.
 
 ## 1. Product Direction & World (Light B2B Finance & Compliance SaaS)
-- **Product:** SelarasNADI is an agentic export batch optimizer and 3-way settlement reconciler for Indonesian Crude Palm Oil (CPO) exporters under PP 45/2026, Permendag 37/2026, Portal NADI (PT DSI tariff), and PP 21/2026 (DHE SDA USD 250,000 threshold).
+- **Product:** SelarasNADI is an agentic export batch optimizer and 3-way settlement reconciler for Indonesian Crude Palm Oil (CPO) exporters under PP 45/2026, Permendag 37/2026, Portal NADI (PT DSI tariff), and PP 36/2023 jo. PP 8/2025–PP 44/2026 (DHE SDA USD 250,000 Compliance & Treasury Cliff).
 - **Character:** Calm, exact, approachable, operational (grounded modern B2B finance SaaS inspired by Ramp, Numeric, Mercury, and Flexport rather than dark marketing theatre).
 - **World:** Modern trade-finance and customs operations workspace: crisp light paper surfaces, sharp dark ink, quiet 1px hairlines, and Deep Maritime Pine (`#16423C`) reserved as the single restrained brand accent.
 - **Focal Moments:**

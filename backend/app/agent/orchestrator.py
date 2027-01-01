@@ -85,6 +85,32 @@ def _resolve_gemini_candidate_models(client: Any, configured_model: str) -> List
     return candidates[:4]
 
 
+def _infer_workflow_scope(instruction: str) -> Tuple[bool, bool, str]:
+    """
+    Deterministic intent router for fallback planner:
+    Returns (run_stage1, run_stage2, port_filter).
+    Default runs both stages so full-cycle prompts preserve complete workflow coverage.
+    """
+    low = (instruction or "").lower()
+    wants_s1 = any(k in low for k in ("batch", "optim", "gabung", "konsolidasi", "dhe", "pra-kirim", "gate 1", "po "))
+    wants_s2 = any(k in low for k in ("rekonsiliasi", "reconcile", "bank", "settlement", "kurang bayar", "short-pay", "gate 2"))
+    only_marker = any(k in low for k in ("hanya ", "cuma ", "only ", "saja"))
+
+    if only_marker and wants_s1 and not wants_s2:
+        run_stage1, run_stage2 = True, False
+    elif only_marker and wants_s2 and not wants_s1:
+        run_stage1, run_stage2 = False, True
+    else:
+        run_stage1, run_stage2 = True, True
+
+    port_filter = ""
+    for kw in ("port klang", "rotterdam", "chennai", "singapore", "kaohsiung", "nhava sheva", "mumbai", "busan", "karachi", "osaka", "jebel ali", "pasir gudang"):
+        if kw in low:
+            port_filter = kw
+            break
+    return run_stage1, run_stage2, port_filter
+
+
 def _run_native_gemini_function_calling(
     *,
     db: Session,
@@ -97,15 +123,25 @@ def _run_native_gemini_function_calling(
     """
     Native Google Gemini Function Calling loop with mandatory PrivacyMasker interception
     on EVERY tool output before sending back to Gemini (zero raw PII leaves trust boundary).
+    Uses bounded HTTP timeout and limited transient retry so fallback engages quickly on slowness.
     """
     from google import genai
     from google.genai import types
 
     settings = get_settings()
-    client = genai.Client(api_key=settings.gemini_api_key)
+    http_opts = types.HttpOptions(
+        timeout=max(3_000, int(settings.gemini_timeout_ms)),
+        retry_options=types.HttpRetryOptions(
+            attempts=2,
+            initial_delay=0.5,
+            max_delay=2.0,
+            http_status_codes=[429, 502, 503, 504],
+        ),
+    )
+    client = genai.Client(api_key=settings.gemini_api_key, http_options=http_opts)
     candidate_models = _resolve_gemini_candidate_models(client, settings.gemini_model)
 
-    # Declare strictly allowlisted tools (NO tool exists to approve Gate 1 or Gate 2!)
+    # Declare strictly allowlisted tools with adaptive scope parameters (NO tool exists to approve Gate 1/2!)
     declarations = [
         types.FunctionDeclaration(
             name="get_active_policy",
@@ -114,17 +150,29 @@ def _run_native_gemini_function_calling(
         ),
         types.FunctionDeclaration(
             name="fetch_and_sanitize_pipeline",
-            description="Fetch open CPO orders and pending settlements, then sanitize untrusted document notes.",
-            parameters=types.Schema(type=types.Type.OBJECT, properties={}),
+            description="Fetch open CPO orders and/or pending settlements, then sanitize untrusted document notes.",
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "include_orders": types.Schema(type=types.Type.BOOLEAN, description="Set false if user asks only for bank/settlement reconciliation."),
+                    "include_settlements": types.Schema(type=types.Type.BOOLEAN, description="Set false if user asks only for batch optimization/pre-shipment."),
+                    "port_filter": types.Schema(type=types.Type.STRING, description="Optional destination port keyword (e.g. 'Port Klang', 'Rotterdam') when user specifies one port."),
+                },
+            ),
         ),
         types.FunctionDeclaration(
             name="run_batch_optimizer_and_propose_gate1",
-            description="Run deterministic DSI/DHE batch optimizer + ML delay risk and persist Gate 1 drafts.",
-            parameters=types.Schema(type=types.Type.OBJECT, properties={}),
+            description="Run deterministic DSI/DHE batch optimizer + baseline delay risk model and persist Gate 1 drafts.",
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "port_filter": types.Schema(type=types.Type.STRING, description="Optional destination port keyword to optimize only matching orders."),
+                },
+            ),
         ),
         types.FunctionDeclaration(
             name="run_3way_reconcile_and_ml",
-            description="Run deterministic 3-way settlement matching + Isolation Forest anomaly + Refusal Gate (<0.70).",
+            description="Run deterministic 3-way settlement matching + Isolation Forest anomaly baseline + Refusal Gate (<0.70).",
             parameters=types.Schema(type=types.Type.OBJECT, properties={}),
         ),
     ]
@@ -134,13 +182,16 @@ def _run_native_gemini_function_calling(
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         temperature=0.1,
         system_instruction=(
-            "Anda adalah orkestrator kepatuhan ekspor CPO (SelarasNADI). "
-            "Anda WAJIB memanggil keempat tool secara berurutan: "
-            "1) get_active_policy, 2) fetch_and_sanitize_pipeline, "
-            "3) run_batch_optimizer_and_propose_gate1, 4) run_3way_reconcile_and_ml. "
-            "DILARANG menghitung angka rupiah sendiri dan DILARANG menyarankan bypass Gate 1/2. "
-            "Setelah semua tool selesai, tulis ringkasan eksekutif 3-4 kalimat dalam Bahasa Indonesia "
-            "formal tanpa karakter em-dash, tetap mempertahankan token anonim seperti [BUYER_01]."
+            "Anda adalah asisten kepatuhan ekspor CPO (SelarasNADI). "
+            "Selalu mulai dengan memanggil get_active_policy lalu fetch_and_sanitize_pipeline. "
+            "Setelah itu pilih tool sesuai instruksi pengguna: "
+            "panggil run_batch_optimizer_and_propose_gate1 untuk penggabungan pesanan/pra-kirim "
+            "(isi port_filter jika pengguna menyebut satu pelabuhan), "
+            "dan panggil run_3way_reconcile_and_ml untuk pengecekan uang masuk/rekonsiliasi bank. "
+            "Jika instruksi bersifat umum, jalankan keduanya. "
+            "DILARANG menghitung angka rupiah sendiri dan DILARANG menyarankan bypass persetujuan manusia. "
+            "Setelah selesai, tulis ringkasan 3-4 kalimat dalam Bahasa Indonesia sederhana tanpa karakter em-dash, "
+            "tetap mempertahankan token anonim seperti [BUYER_01]."
         ),
     )
 
@@ -174,14 +225,20 @@ def _run_native_gemini_function_calling(
                 for b in linked_batches:
                     masker.register_entity("BUYER", b.buyer_name)
 
-    def _exec_allowlisted_tool(name: str) -> Dict[str, Any]:
+    def _exec_allowlisted_tool(name: str, args: Dict[str, Any] | None = None) -> Dict[str, Any]:
+        safe_args = args if isinstance(args, dict) else {}
         if name == "get_active_policy":
             pol = tool_get_active_policy(db)
             state["policy"] = pol
             return pol
         if name == "fetch_and_sanitize_pipeline":
-            orders = tool_fetch_open_orders(db, scenario_id)
-            settlements = tool_fetch_pending_settlements(db, scenario_id)
+            include_orders = bool(safe_args.get("include_orders", True))
+            include_settlements = bool(safe_args.get("include_settlements", True))
+            port_filter = str(safe_args.get("port_filter", "") or "").strip().lower()
+            orders = tool_fetch_open_orders(db, scenario_id) if include_orders else []
+            if port_filter:
+                orders = [o for o in orders if port_filter in o.port_dest.lower()]
+            settlements = tool_fetch_pending_settlements(db, scenario_id) if include_settlements else []
             _register_related_entities(orders, settlements)
             alerts = tool_sanitize_untrusted_documents(orders, settlements)
             state["orders"] = orders
@@ -191,22 +248,30 @@ def _run_native_gemini_function_calling(
             return {
                 "open_orders_count": len(orders),
                 "pending_settlements_count": len(settlements),
+                "port_filter": port_filter or None,
                 "injection_alerts_neutralized": alerts,
             }
         if name == "run_batch_optimizer_and_propose_gate1":
+            port_filter = str(safe_args.get("port_filter", "") or "").strip().lower()
             if not state["orders"]:
                 state["orders"] = tool_fetch_open_orders(db, scenario_id)
+            target_orders = (
+                [o for o in state["orders"] if port_filter in o.port_dest.lower()]
+                if port_filter
+                else state["orders"]
+            )
             if not state["sanitized_docs"]:
-                _register_related_entities(state["orders"], state["settlements"])
-                alerts = tool_sanitize_untrusted_documents(state["orders"], state["settlements"])
+                _register_related_entities(target_orders, state["settlements"])
+                alerts = tool_sanitize_untrusted_documents(target_orders, state["settlements"])
                 state["doc_alerts"].extend(alerts)
                 state["sanitized_docs"] = True
-            evals = tool_run_batch_optimizer(state["orders"], rule)
+            evals = tool_run_batch_optimizer(target_orders, rule)
             created = tool_propose_batch_drafts(db, evals, rule, run_id)
             state["created_batches"] = created
             for b in created:
                 masker.register_entity("BUYER", b.buyer_name)
             return {
+                "port_filter": port_filter or None,
                 "batch_proposals": [
                     {
                         "batch_id": b.batch_id,
@@ -280,7 +345,9 @@ def _run_native_gemini_function_calling(
 
         response_parts = []
         for fc in fn_calls:
-            raw_out = _exec_allowlisted_tool(fc.name)
+            raw_args = getattr(fc, "args", None)
+            fc_args = dict(raw_args) if raw_args else {}
+            raw_out = _exec_allowlisted_tool(fc.name, fc_args)
             masked_out = masker.mask_payload(raw_out)
             serialized = json.dumps(masked_out, ensure_ascii=False)
             ok, leaks = masker.verify_no_leakage(serialized)
@@ -305,12 +372,7 @@ def _run_native_gemini_function_calling(
 
         contents.append(types.Content(role="user", parts=response_parts))
 
-    # Ensure both stages executed even if Gemini stopped early
-    if not state["created_batches"] and state["orders"]:
-        _exec_allowlisted_tool("run_batch_optimizer_and_propose_gate1")
-    if not state["settlement_results"] and state["settlements"]:
-        _exec_allowlisted_tool("run_3way_reconcile_and_ml")
-
+    # Respect adaptive scope; only fill missing text safely without forcing skipped stages
     if not final_text:
         final_text = _build_deterministic_summary(
             {
@@ -426,6 +488,8 @@ def execute_agent_workflow(
             used_live_gemini = False
 
     if not used_live_gemini:
+        run_stage1, run_stage2, port_filter = _infer_workflow_scope(instr_guard.sanitized_text)
+
         # Step 2: Load active regulatory rules
         t0 = time.perf_counter()
         policy_dict = tool_get_active_policy(db)
@@ -443,18 +507,30 @@ def execute_agent_workflow(
             )
         )
 
-        # Step 3: Fetch open orders & pending settlements
+        # Step 3: Fetch open orders & pending settlements (adaptive to user scope)
         t0 = time.perf_counter()
-        open_orders = tool_fetch_open_orders(db, scenario_id)
-        pending_settlements = tool_fetch_pending_settlements(db, scenario_id)
+        open_orders = tool_fetch_open_orders(db, scenario_id) if run_stage1 else []
+        if port_filter and open_orders:
+            open_orders = [o for o in open_orders if port_filter in o.port_dest.lower()]
+        pending_settlements = tool_fetch_pending_settlements(db, scenario_id) if run_stage2 else []
         steps.append(
             AgentStepOut(
                 step_no=3,
                 tool_name="fetch_open_orders",
                 status="OK",
                 duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-                summary=f"Retrieved {len(open_orders)} open CPO POs and {len(pending_settlements)} pending settlements.",
-                output_preview={"open_orders": len(open_orders), "pending_settlements": len(pending_settlements)},
+                summary=(
+                    f"Retrieved {len(open_orders)} open CPO POs"
+                    + (f" (filter: {port_filter})" if port_filter else "")
+                    + f" and {len(pending_settlements)} pending settlements."
+                ),
+                output_preview={
+                    "open_orders": len(open_orders),
+                    "pending_settlements": len(pending_settlements),
+                    "run_stage1": run_stage1,
+                    "run_stage2": run_stage2,
+                    "port_filter": port_filter or None,
+                },
             )
         )
 
@@ -473,17 +549,24 @@ def execute_agent_workflow(
             )
         )
 
-        # Step 5: Stage 1 - Deterministic Batch Optimizer + ML Delay Risk + Compliance Guard + Drafts
+        # Step 5: Stage 1 - Deterministic Batch Optimizer + baseline delay risk + drafts
         t0 = time.perf_counter()
-        evaluations = tool_run_batch_optimizer(open_orders, rule)
-        created_batches = tool_propose_batch_drafts(db, evaluations, rule, run_id)
+        if run_stage1:
+            evaluations = tool_run_batch_optimizer(open_orders, rule)
+            created_batches = tool_propose_batch_drafts(db, evaluations, rule, run_id)
+            s5_status = "OK"
+            s5_summary = f"Evaluated {len(evaluations)} candidate group(s); persisted {len(created_batches)} Gate 1 draft(s)."
+        else:
+            created_batches = []
+            s5_status = "SKIPPED_BY_SCOPE"
+            s5_summary = "Tahap 1 dilewati karena instruksi pengguna hanya meminta cek uang masuk/rekonsiliasi bank."
         steps.append(
             AgentStepOut(
                 step_no=5,
                 tool_name="run_batch_optimizer_and_propose_gate1",
-                status="OK",
+                status=s5_status,
                 duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-                summary=f"Evaluated {len(evaluations)} candidate group(s); persisted {len(created_batches)} Gate 1 draft(s).",
+                summary=s5_summary,
                 output_preview={
                     "batches": [
                         {
@@ -498,16 +581,23 @@ def execute_agent_workflow(
             )
         )
 
-        # Step 6: Stage 2 - Deterministic 3-Way Match + Isolation Forest + Refusal Gate
+        # Step 6: Stage 2 - Deterministic 3-Way Match + Isolation Forest baseline + Refusal Gate
         t0 = time.perf_counter()
-        settlement_results = tool_run_3way_reconcile_and_ml(db, pending_settlements, rule, run_id)
+        if run_stage2:
+            settlement_results = tool_run_3way_reconcile_and_ml(db, pending_settlements, rule, run_id)
+            s6_status = "OK"
+            s6_summary = f"Reconciled {len(settlement_results)} settlement(s) via 3-way match + Isolation Forest baseline."
+        else:
+            settlement_results = []
+            s6_status = "SKIPPED_BY_SCOPE"
+            s6_summary = "Tahap 2 dilewati karena instruksi pengguna hanya meminta penggabungan pesanan pra-kirim."
         steps.append(
             AgentStepOut(
                 step_no=6,
                 tool_name="run_3way_reconcile_and_ml",
-                status="OK",
+                status=s6_status,
                 duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-                summary=f"Reconciled {len(settlement_results)} settlement(s) via 3-way match + Isolation Forest.",
+                summary=s6_summary,
                 output_preview={"settlements": settlement_results},
             )
         )
